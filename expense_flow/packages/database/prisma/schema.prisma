@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+}
+
+model Contact {
+  id   String @id @default(uuid())
+  name String
+
+  phone String?
+  email String?
+
+  createdAt DateTime @default(now())
+
+  groups        GroupMember[]
+  expenses      Expense[]
+  expenseShares ExpenseShare[]
+  payments      Payment[]
+}
+
+model Group {
+  id          String  @id @default(uuid())
+  name        String
+  description String?
+
+  createdAt DateTime @default(now())
+
+  members    GroupMember[]
+  expenses   Expense[]
+  shareLinks ShareLink[]
+}
+
+model GroupMember {
+  id String @id @default(uuid())
+
+  groupId   String
+  contactId String
+
+  group   Group   @relation(fields: [groupId], references: [id])
+  contact Contact @relation(fields: [contactId], references: [id])
+
+  @@unique([groupId, contactId])
+}
+
+model Expense {
+  id String @id @default(uuid())
+
+  title  String
+  amount Int
+
+  notes String?
+
+  expenseDate DateTime
+  createdAt   DateTime @default(now())
+
+  groupId  String?
+  paidById String
+
+  group  Group?  @relation(fields: [groupId], references: [id])
+  paidBy Contact @relation(fields: [paidById], references: [id])
+
+  shares ExpenseShare[]
+}
+
+model ExpenseShare {
+  id String @id @default(uuid())
+
+  expenseId String
+  contactId String
+
+  shareAmount Int
+
+  expense Expense @relation(fields: [expenseId], references: [id])
+  contact Contact @relation(fields: [contactId], references: [id])
+
+  @@unique([expenseId, contactId])
+}
+
+model Payment {
+  id String @id @default(uuid())
+
+  amount Int
+
+  notes String?
+
+  paymentDate DateTime
+  createdAt   DateTime @default(now())
+
+  contactId String
+
+  contact Contact @relation(fields: [contactId], references: [id])
+}
+
+model ShareLink {
+  id String @id @default(uuid())
+
+  token String @unique
+
+  isActive Boolean @default(true)
+
+  expiresAt DateTime?
+
+  createdAt DateTime @default(now())
+
+  groupId String
+
+  group Group @relation(fields: [groupId], references: [id])
+}
